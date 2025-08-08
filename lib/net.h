@@ -24,7 +24,8 @@
 #define NET_IP6_SADR	9
 #define NET_MPLS	10
 #define NET_ASPA	11
-#define NET_MAX		12
+#define NET_EID		12
+#define NET_MAX		13
 
 #define NB_IP4		(1 << NET_IP4)
 #define NB_IP6		(1 << NET_IP6)
@@ -37,6 +38,7 @@
 #define NB_IP6_SADR	(1 << NET_IP6_SADR)
 #define NB_MPLS		(1 << NET_MPLS)
 #define NB_ASPA		(1 << NET_ASPA)
+#define NB_EID		(1 << NET_EID)
 
 #define NB_IP		(NB_IP4 | NB_IP6)
 #define NB_VPN		(NB_VPN4 | NB_VPN6)
@@ -142,6 +144,14 @@ typedef struct net_addr_ip6_sadr {
   ip6_addr src_prefix;
 } net_addr_ip6_sadr;
 
+typedef struct net_addr_eid {
+  u8 type;
+  u16 length;
+  u8 uri_code;
+  u8 eid_len;
+  byte eid[0];
+} net_addr_eid;
+
 typedef union net_addr_union {
   net_addr n;
   net_addr_ip4 ip4;
@@ -155,6 +165,7 @@ typedef union net_addr_union {
   net_addr_ip6_sadr ip6_sadr;
   net_addr_mpls mpls;
   net_addr_aspa aspa;
+  net_addr_eid eid;
 } net_addr_union;
 
 
@@ -198,6 +209,9 @@ extern const u16 net_max_text_length[];
 
 #define NET_ADDR_MPLS(label) \
   ((net_addr_mpls) { NET_MPLS, 20, sizeof(net_addr_mpls), label })
+
+#define NET_ADDR_EID(uri_code,eid) \
+  ((net_addr_eid) { NET_EID, sizeof(net_addr_eid) + sizeof(eid), uri_code, sizeof(eid), eid })
 
 
 static inline void net_fill_ip4(net_addr *a, ip4_addr prefix, uint pxlen)
@@ -256,6 +270,12 @@ static inline void net_fill_flow6(net_addr *a, ip6_addr prefix, uint pxlen, byte
   *f = NET_ADDR_FLOW6(prefix, pxlen, dlen);
   memcpy(f->data, data, dlen);
 }
+
+/* TODO: unused in NLRI decode
+static inline void net_fill_eid(net_addr *a, u8 uri_code, byte *eid, uint eid_len)
+{
+}
+*/
 
 /* Make NET_IP6_SADR from NET_IP6, assuming there is enough space */
 static inline void net_make_ip6_sadr(net_addr *a)
