@@ -2222,6 +2222,82 @@ bgp_decode_nlri_flow6(struct bgp_parse_state *s, byte *pos, uint len, rta *a)
   }
 }
 
+static uint
+bgp_encode_nlri_cla_mtcp(struct bgp_write_state *s, struct bgp_bucket *buck, byte *buf, uint size)
+{
+  byte *pos = buf;
+
+  while (!EMPTY_LIST(buck->prefixes) && (size >= BGP_NLRI_MAX))
+  {
+    struct bgp_prefix *px = HEAD(buck->prefixes);
+    struct net_addr_eid *net = (void *) px->net;
+
+    /* No path ID */
+
+    /* Encode URI code */
+    *pos = net->uri_code; // Or put_u8(pos, 1);
+    ADVANCE(pos, size, 1);  // Code is 1 for MTCP. TODO: Put this in the net struct. See IPv6's functions
+
+    /* Encode EID length */
+    *pos = net->eid_len;
+    ADVANCE(pos, size, 1);
+
+//    if (net->eid_len >= s->channel->cf->max_eid_len)
+//      bgp_parse_error(s, 1);
+    // Maybe actually use the length to verify that the encoded value fits. And also fits in the max available length.
+    /* Encode EID value */
+    memcpy(pos, net->eid, net->eid_len);
+    ADVANCE(pos, size, net->eid_len);
+
+    /* No EID attributes yet */
+
+    //TODO: Probably has to be fixed
+    rem_node(&px->buck_node);
+    bgp_free_prefix(s->channel, px);
+  }
+
+  return pos - buf;
+}
+
+static void
+bgp_decode_nlri_cla_mtcp(struct bgp_parse_state *s, byte *pos, uint len, rta *a)
+{
+  while (len)
+  {
+    net_addr_eid net;
+//    u32 path_id = 0;
+
+    if (len < 2)
+      bgp_parse_error(s, 1);
+
+    /* Decode URI code */
+    uint c = *pos;
+    ADVANCE(pos, len, 1);
+
+    /* Decode EID length */
+    uint l = *pos;
+    ADVANCE(pos, len, 1);
+
+//    if (len < ((l + 7) / 8))
+// or
+//  if (eid_len > len || eid_len >= s->channel->cf->max_eid_len)
+//      bgp_parse_error(s, 1);
+
+    uint net_size = sizeof(struct net_addr_eid) + eid_len;
+    net_addr_eid *net = alloca(sizeof(struct net_addr_eid) + eid_len);
+
+    net->type = NET_EID
+    net->length = net_size;
+    net->uri_code = uri_code;
+    net->eid_len = eid_len;
+
+    memcpy(net->eid, pos, eid_len);
+    ADVANCE(pos, len, eid_len);
+
+    bgp_rte_update(s, (net_addr *) &net, path_id, a);
+  }
+}
+
 
 static const struct bgp_af_desc bgp_af_table[] = {
   {
@@ -2349,6 +2425,17 @@ static const struct bgp_af_desc bgp_af_table[] = {
     .encode_next_hop = bgp_encode_next_hop_none,
     .decode_next_hop = bgp_decode_next_hop_none,
     .update_next_hop = bgp_update_next_hop_none,
+  },
+  {
+    .afi = BGP_AF_MTCPCL,
+    .net = NET_EID,
+    .no_igp = 1,
+    .name = "mtcpcl",
+    .encode_nlri = bgp_encode_nlri_cla_mtcp,
+    .decode_nlri = bgp_decode_nlri_cla_mtcp,
+    .encode_next_hop = bgp_encode_next_hop_ip,
+    .decode_next_hop = bgp_decode_next_hop_ip,
+    .update_next_hop = bgp_update_next_hop_ip,
   },
 };
 
