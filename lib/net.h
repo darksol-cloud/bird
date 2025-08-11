@@ -146,9 +146,9 @@ typedef struct net_addr_ip6_sadr {
 
 typedef struct net_addr_eid {
   u8 type;
+  u8 eid_len;
   u16 length;
   u8 uri_code;
-  u8 eid_len;
   byte eid[0];
 } net_addr_eid;
 
@@ -210,8 +210,8 @@ extern const u16 net_max_text_length[];
 #define NET_ADDR_MPLS(label) \
   ((net_addr_mpls) { NET_MPLS, 20, sizeof(net_addr_mpls), label })
 
-#define NET_ADDR_EID(uri_code,eid) \
-  ((net_addr_eid) { NET_EID, sizeof(net_addr_eid) + sizeof(eid), uri_code, sizeof(eid), eid })
+#define NET_ADDR_EID(eid_len,uri_code) \
+  ((net_addr_eid) { NET_EID, eid_len, sizeof(net_addr_eid) + eid_len, uri_code })  // I think sizeof(uri_code) is included in sizeof(net_addr_eid)? IIUC, length is the total length of the structure including the data
 
 
 static inline void net_fill_ip4(net_addr *a, ip4_addr prefix, uint pxlen)
@@ -271,12 +271,6 @@ static inline void net_fill_flow6(net_addr *a, ip6_addr prefix, uint pxlen, byte
   memcpy(f->data, data, dlen);
 }
 
-/* TODO: unused in NLRI decode
-static inline void net_fill_eid(net_addr *a, u8 uri_code, byte *eid, uint eid_len)
-{
-}
-*/
-
 /* Make NET_IP6_SADR from NET_IP6, assuming there is enough space */
 static inline void net_make_ip6_sadr(net_addr *a)
 {
@@ -285,6 +279,13 @@ static inline void net_make_ip6_sadr(net_addr *a)
   n->length = sizeof(net_addr_ip6_sadr);
   n->src_pxlen = 0;
   n->src_prefix = IP6_NONE;
+}
+
+static inline void net_fill_eid(net_addr *a, u8 uri_code, byte *eid, uint eid_len)
+{
+  net_addr_eid *e = (void *) a;
+  *e = NET_ADDR_EID(eid_len, uri_code);
+  memcpy(e->eid, eid, eid_len);
 }
 
 static inline int net_val_match(u8 type, u32 mask)

@@ -2232,7 +2232,12 @@ bgp_encode_nlri_cla_mtcp(struct bgp_write_state *s, struct bgp_bucket *buck, byt
     struct bgp_prefix *px = HEAD(buck->prefixes);
     struct net_addr_eid *net = (void *) px->net;
 
-    /* No path ID */
+    /* Encode path ID */
+    if (s->add_path)
+    {
+      put_u32(pos, px->path_id);
+      ADVANCE(pos, size, 4);
+    }
 
     /* Encode URI code */
     *pos = net->uri_code; // Or put_u8(pos, 1);
@@ -2264,18 +2269,28 @@ bgp_decode_nlri_cla_mtcp(struct bgp_parse_state *s, byte *pos, uint len, rta *a)
 {
   while (len)
   {
-    net_addr_eid net;
-//    u32 path_id = 0;
+    u32 path_id = 0;
+
+    /* Decode path ID */
+    if (s->add_path)
+    {
+      if (len < 5)
+	bgp_parse_error(s, 1);
+
+      path_id = get_u32(pos);
+      ADVANCE(pos, len, 4);
+    }
+    // HOW TO HANDLE THIS PATH_ID in my NLRI?? Or is it before?? See RFCs?
 
     if (len < 2)
       bgp_parse_error(s, 1);
 
     /* Decode URI code */
-    uint c = *pos;
+    uint uri_code = *pos;
     ADVANCE(pos, len, 1);
 
     /* Decode EID length */
-    uint l = *pos;
+    uint eid_len = *pos;
     ADVANCE(pos, len, 1);
 
 //    if (len < ((l + 7) / 8))
@@ -2283,15 +2298,8 @@ bgp_decode_nlri_cla_mtcp(struct bgp_parse_state *s, byte *pos, uint len, rta *a)
 //  if (eid_len > len || eid_len >= s->channel->cf->max_eid_len)
 //      bgp_parse_error(s, 1);
 
-    uint net_size = sizeof(struct net_addr_eid) + eid_len;
-    net_addr_eid *net = alloca(sizeof(struct net_addr_eid) + eid_len);
-
-    net->type = NET_EID
-    net->length = net_size;
-    net->uri_code = uri_code;
-    net->eid_len = eid_len;
-
-    memcpy(net->eid, pos, eid_len);
+    net_addr *net = alloca(sizeof(struct net_addr_eid) + eid_len);
+    net_fill_eid(net, uri_code, pos, eid_len);
     ADVANCE(pos, len, eid_len);
 
     bgp_rte_update(s, (net_addr *) &net, path_id, a);
