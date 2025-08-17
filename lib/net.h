@@ -410,6 +410,9 @@ static inline int net_equal_mpls(const net_addr_mpls *a, const net_addr_mpls *b)
 static inline int net_equal_aspa(const net_addr_aspa *a, const net_addr_aspa *b)
 { return !memcmp(a, b, sizeof(net_addr_aspa)); }
 
+static inline int net_equal_eid(const net_addr_eid *a, const net_addr_eid *b)
+{ return !memcmp(a, b, sizeof(net_addr_eid)); }
+
 
 static inline int net_equal_prefix_roa4(const net_addr_roa4 *a, const net_addr_roa4 *b)
 { return ip4_equal(a->prefix, b->prefix) && (a->pxlen == b->pxlen); }
@@ -531,6 +534,9 @@ static inline void net_copy_mpls(net_addr_mpls *dst, const net_addr_mpls *src)
 static inline void net_copy_aspa(net_addr_aspa *dst, const net_addr_aspa *src)
 { memcpy(dst, src, sizeof(net_addr_aspa)); }
 
+static inline void net_copy_eid(net_addr_eid *dst, const net_addr_eid *src)
+{ memcpy(dst, src, sizeof(net_addr_eid)); }
+
 
 static inline u32 px4_hash(ip4_addr prefix, u32 pxlen)
 { return ip4_hash(prefix) ^ (pxlen << 26); }
@@ -576,6 +582,9 @@ static inline u32 net_hash_mpls(const net_addr_mpls *n)
 
 static inline u32 net_hash_aspa(const net_addr_aspa *n)
 { return u32_hash(n->asn); }
+
+static inline u32 net_hash_eid(const net_addr_eid *n)
+{ return u32_hash(n->eid); }
 
 u32 net_hash(const net_addr *a);
 
@@ -631,6 +640,9 @@ static inline int net_validate_aspa(const net_addr_aspa *n)
 
 static inline int net_validate_ip6_sadr(const net_addr_ip6_sadr *n)
 { return net_validate_px6(n->dst_prefix, n->dst_pxlen) && net_validate_px6(n->src_prefix, n->src_pxlen); }
+
+static inline int net_validate_eid(const net_addr_eid *n)
+{ return 1; }  //DTNTODO: Nice check, dude!
 
 int net_validate(const net_addr *N);
 
