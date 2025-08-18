@@ -2435,7 +2435,7 @@ static const struct bgp_af_desc bgp_af_table[] = {
     .update_next_hop = bgp_update_next_hop_none,
   },
   {
-    .afi = BGP_AF_MTCPCL,
+    .afi = BGP_AF_EID,
     .net = NET_EID,
     .no_igp = 1,
     .name = "mtcpcl",

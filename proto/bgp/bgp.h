@@ -35,7 +35,7 @@ struct eattr;
 #define BGP_SAFI_MPLS_VPN	128
 #define BGP_SAFI_VPN_MULTICAST	129
 #define BGP_SAFI_FLOW		133
-#define BGP_SAFI_MTCPCL		1
+#define BGP_SAFI_EID		1
 
 /* Internal AF codes */
 
@@ -55,7 +55,7 @@ struct eattr;
 #define BGP_AF_VPN6_MC		BGP_AF( BGP_AFI_IPV6, BGP_SAFI_VPN_MULTICAST )
 #define BGP_AF_FLOW4		BGP_AF( BGP_AFI_IPV4, BGP_SAFI_FLOW )
 #define BGP_AF_FLOW6		BGP_AF( BGP_AFI_IPV6, BGP_SAFI_FLOW )
-#define BGP_AF_MTCPCL		BGP_AF( BGP_AFI_EID, BGP_SAFI_MTCPCL )
+#define BGP_AF_EID		BGP_AF( BGP_AFI_EID, BGP_SAFI_EID )
 
 
 struct bgp_write_state;
