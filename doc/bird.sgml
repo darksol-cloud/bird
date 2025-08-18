@@ -1524,7 +1524,7 @@ can group several statements to a single compound statement by using braces
 (<cf>{ <m>statements</m> }</cf>) which is useful if you want to make a bigger
 block of code conditional.
 
-<p>BIRD supports functions, so that you don not have to repeat the same blocks
+<p>BIRD supports functions, so that you don't have to repeat the same blocks
 of code over and over. Functions can have zero or more parameters and they can
 have local variables. If the function returns value, then you should always
 specify its return type. Direct recursion is possible. Function definitions look
