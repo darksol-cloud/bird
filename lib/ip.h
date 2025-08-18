@@ -55,6 +55,7 @@
 /* Would use AF_ prefix, but that collides with POSIX address family numbers */
 #define AFI_IPV4		1
 #define AFI_IPV6		2
+#define AFI_EID			23042
 
 
 #ifdef DEBUGGING

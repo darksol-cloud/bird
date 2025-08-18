@@ -584,7 +584,15 @@ static inline u32 net_hash_aspa(const net_addr_aspa *n)
 { return u32_hash(n->asn); }
 
 static inline u32 net_hash_eid(const net_addr_eid *n)
-{ return u32_hash(n->eid); }
+{
+  // Hashing the EID: return sum of contents as u32
+  int s;
+  for(int i = 0; i < n->eid_len; i++)
+  {
+    s += n->eid[i];
+  }
+  return u32_hash(s);
+}
 
 u32 net_hash(const net_addr *a);
 
