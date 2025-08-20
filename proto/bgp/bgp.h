@@ -27,7 +27,7 @@ struct eattr;
 
 #define BGP_AFI_IPV4		1
 #define BGP_AFI_IPV6		2
-#define BGP_AFI_EID		23042
+#define BGP_AFI_EID		3 // 23042 - except there may be a buffer overflow?? Makes little sense to me
 
 #define BGP_SAFI_UNICAST	1
 #define BGP_SAFI_MULTICAST	2
