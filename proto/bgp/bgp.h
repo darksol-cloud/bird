@@ -27,7 +27,7 @@ struct eattr;
 
 #define BGP_AFI_IPV4		1
 #define BGP_AFI_IPV6		2
-#define BGP_AFI_EID		3 // 23042 - except there may be a buffer overflow?? Makes little sense to me
+#define BGP_AFI_EID		23042
 
 #define BGP_SAFI_UNICAST	1
 #define BGP_SAFI_MULTICAST	2
@@ -566,6 +566,9 @@ static inline int bgp_channel_is_ipv4(struct bgp_channel *c)
 
 static inline int bgp_channel_is_ipv6(struct bgp_channel *c)
 { return BGP_AFI(c->afi) == BGP_AFI_IPV6; }
+
+static inline int bgp_channel_is_eid(struct bgp_channel *c)
+{ return BGP_AFI(c->afi) == BGP_AFI_EID; }
 
 static inline int bgp_cc_is_ipv4(struct bgp_channel_config *c)
 { return BGP_AFI(c->afi) == BGP_AFI_IPV4; }

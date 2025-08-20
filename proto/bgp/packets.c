@@ -1308,7 +1308,7 @@ bgp_update_next_hop_ip(struct bgp_export_state *s, eattr *a, ea_list **to)
     REJECT(BAD_NEXT_HOP " - neighbor address %I", peer);
 
   /* Forbid next hop with non-matching AF */
-  if ((s->channel->afi != BGP_AFI_EID) && ((ipa_is_ip4(nh[0]) != bgp_channel_is_ipv4(s->channel)) &&
+  if (!(bgp_channel_is_eid(s->channel)) && ((ipa_is_ip4(nh[0]) != bgp_channel_is_ipv4(s->channel)) &&
       !s->channel->ext_next_hop)) // Expect of course... If it's my beloved EID
     REJECT(BAD_NEXT_HOP MISMATCHED_AF, nh[0], s->channel->desc->name);
 
