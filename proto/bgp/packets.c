@@ -2289,6 +2289,8 @@ bgp_decode_nlri_cla_mtcp(struct bgp_parse_state *s, byte *pos, uint len, rta *a)
     uint uri_code = *pos;
     ADVANCE(pos, len, 1);
 
+    // DTNTODO: Here, IDK if I have to give three empty bytes to the _align member?
+
     /* Decode EID length */
     uint eid_len = *pos;
     ADVANCE(pos, len, 1);

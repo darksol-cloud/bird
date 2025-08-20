@@ -150,6 +150,7 @@ typedef struct net_addr_eid {
   u16 length;
   u8 uri_code;
   byte eid[0];
+  u32 align[0]; /* padding 3 bytes to align with 32 bits */
 } net_addr_eid;
 
 typedef union net_addr_union {
@@ -284,6 +285,7 @@ static inline void net_make_ip6_sadr(net_addr *a)
 static inline void net_fill_eid(net_addr *a, u8 uri_code, byte *eid, uint eid_len)
 {
   net_addr_eid *e = (void *) a;
+  // DTNTODO: Here, IDK if I have to give three empty bytes to the _align member? And also if they are already counted in the struct length?
   *e = NET_ADDR_EID(eid_len, uri_code);
   memcpy(e->eid, eid, eid_len);
 }
