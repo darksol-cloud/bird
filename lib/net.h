@@ -314,6 +314,9 @@ static inline int net_is_aspa(const net_addr *a)
 static inline int net_is_sadr(const net_addr *a)
 { return (a->type == NET_IP6_SADR); }
 
+static inline int net_is_eid(const net_addr *a)
+{ return (a->type == NET_EID); }
+
 static inline ip4_addr net4_prefix(const net_addr *a)
 { return ((net_addr_ip4 *) a)->prefix; }
 

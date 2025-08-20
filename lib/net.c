@@ -152,6 +152,8 @@ net_format(const net_addr *N, char *buf, int buflen)
     return bsnprintf(buf, buflen, "%u", n->mpls.label);
   case NET_ASPA:
     return bsnprintf(buf, buflen, "%u", n->aspa.asn);
+  case NET_EID:
+    return bsnprintf(buf, buflen, "eid of size %u", n->eid.eid_len);
   }
 
   bug("unknown network type");
@@ -234,6 +236,7 @@ net_hash(const net_addr *n)
   case NET_IP6_SADR: return NET_HASH(n, ip6_sadr);
   case NET_MPLS: return NET_HASH(n, mpls);
   case NET_ASPA: return NET_HASH(n, aspa);
+  case NET_EID: return NET_HASH(n, eid);
   default: bug("invalid type");
   }
 }
