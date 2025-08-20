@@ -2241,7 +2241,7 @@ bgp_encode_nlri_cla_mtcp(struct bgp_write_state *s, struct bgp_bucket *buck, byt
 
     /* Encode URI code */
     *pos = net->uri_code; // Or put_u8(pos, 1);
-    ADVANCE(pos, size, 1);  // Code is 1 for MTCP. TODO: Put this in the net struct. See IPv6's functions
+    ADVANCE(pos, size, 1);  // Code is 1 for MTCP. DTNTODO: Put this in the net struct. See IPv6's functions
 
     /* Encode EID length */
     *pos = net->eid_len;
@@ -2256,7 +2256,7 @@ bgp_encode_nlri_cla_mtcp(struct bgp_write_state *s, struct bgp_bucket *buck, byt
 
     /* No EID attributes yet */
 
-    //TODO: Probably has to be fixed
+    //DTNTODO: May have to be fix
     rem_node(&px->buck_node);
     bgp_free_prefix(s->channel, px);
   }
@@ -2438,7 +2438,7 @@ static const struct bgp_af_desc bgp_af_table[] = {
     .afi = BGP_AF_EID,
     .net = NET_EID,
     .no_igp = 1,
-    .name = "mtcpcl",
+    .name = "eid",
     .encode_nlri = bgp_encode_nlri_cla_mtcp,
     .decode_nlri = bgp_decode_nlri_cla_mtcp,
     .encode_next_hop = bgp_encode_next_hop_ip,
