@@ -38,7 +38,7 @@ static_nexthop_new(void)
 static void
 static_route_finish(void)
 {
-  if (net_type_match(this_srt->net, NB_DEST) == !this_srt->dest)
+  if (net_type_match(this_srt->net, NB_DEST) == !this_srt->dest) /* && !(this_srt->net->type == NET_EID && this_srt->dest == NET_IP4)) // DTNTODO: EID can have IPv4 next hop. "FIXED" BY MODIFYING NB_DEST... May not be very clear?? */
     cf_error("Unexpected or missing nexthop/type");
 
   this_srt->cmds = f_linearize(this_srt_cmds, 0);

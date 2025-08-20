@@ -146,7 +146,7 @@ CF_DECLS
 %type <time> expr_us time
 %type <a> ipa
 %type <net> net_ip4_ net_ip4 net_ip6_ net_ip6 net_ip_ net_ip net_or_ipa
-%type <net_ptr> net_ net_any net_vpn4_ net_vpn6_ net_vpn_ net_roa4_ net_roa6_ net_roa_ net_ip6_sadr_ net_mpls_ net_aspa_
+%type <net_ptr> net_ net_any net_vpn4_ net_vpn6_ net_vpn_ net_roa4_ net_roa6_ net_roa_ net_ip6_sadr_ net_mpls_ net_aspa_ net_eid_
 %type <mls> label_stack_start label_stack
 
 %type <t> text opttext
@@ -372,6 +372,27 @@ net_aspa_: ASPA expr
   net_fill_aspa($$, $2);
 }
 
+net_eid_: TEXT ':' TEXT /* net_eid_: expr ':' TEXT --- expr expr is a number. This is garbled?: TEXT ':' TEXT */
+{
+  $$ = cfg_alloc(sizeof(net_addr_eid));
+
+  /* Map $1 (scheme) to a u8 */
+  u8 scheme;
+  if      (strcmp($1, "ipn") == 0) scheme = 0;
+  else if (strcmp($1, "dtn") == 0) scheme = 1;
+  else                             scheme = 255; /* unknown */
+
+  /* $3 is the "payload" string, e.g., "4.2" or "//foo/bar" */
+  byte *eid = (byte *)$3;
+  uint  eid_len = strlen($3);
+
+  net_fill_eid($$, scheme, eid, eid_len); /* Not sure the arguments are correct. uri should be u8, eid data should be a pointer to byte array, and sizeof may not be correct? (I think it is, though?) */
+
+  net_addr_eid *n = (void *) $$;
+  if (!net_validate_eid(n))
+    cf_error("Invalid EID, somehow.");
+};
+
 net_ip_: net_ip4_ | net_ip6_ ;
 net_vpn_: net_vpn4_ | net_vpn6_ ;
 net_roa_: net_roa4_ | net_roa6_ ;
@@ -384,6 +405,7 @@ net_:
  | net_ip6_sadr_
  | net_mpls_
  | net_aspa_
+ | net_eid_
  ;
 
 

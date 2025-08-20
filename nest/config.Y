@@ -841,6 +841,7 @@ channel_sym:
  | FLOW6	{ $$ = "flow6"; }
  | MPLS		{ $$ = "mpls"; }
  | ASPA		{ $$ = "aspa"; }
+ | EID		{ $$ = "eid"; }
  | PRI		{ $$ = "pri"; }
  | SEC		{ $$ = "sec"; }
  ;
