@@ -1422,7 +1422,7 @@ bgp_decode_next_hop_ip(struct bgp_parse_state *s, byte *data, uint len, rta *a)
   if (ipa_zero(nh[1]))
     ad->length = 16;
 
-  if ((bgp_channel_is_ipv4(c) != ipa_is_ip4(nh[0])) && !c->ext_next_hop)
+  if (((bgp_channel_is_ipv4(c) != ipa_is_ip4(nh[0])) || (bgp_channel_is_eid(c) != ipa_is_ip4(nh[0]))) && !c->ext_next_hop)
     WITHDRAW(BAD_NEXT_HOP MISMATCHED_AF, nh[0], c->desc->name);
 
   // XXXX validate next hop
