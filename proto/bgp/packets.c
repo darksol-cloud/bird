@@ -2231,6 +2231,7 @@ bgp_encode_nlri_cla_mtcp(struct bgp_write_state *s, struct bgp_bucket *buck, byt
   {
     struct bgp_prefix *px = HEAD(buck->prefixes);
     struct net_addr_eid *net = (void *) px->net;
+    uint flen = net->length - sizeof(net_addr_eid);
 
     /* Encode path ID */
     if (s->add_path)
@@ -2239,12 +2240,16 @@ bgp_encode_nlri_cla_mtcp(struct bgp_write_state *s, struct bgp_bucket *buck, byt
       ADVANCE(pos, size, 4);
     }
 
+    if (flen > size)
+      break;
+
     /* Encode URI code */
-    *pos = net->uri_code; // Or put_u8(pos, 1);
-    ADVANCE(pos, size, 1);  // Code is 1 for MTCP. DTNTODO: Put this in the net struct. See IPv6's functions
+    put_u8(pos, net->uri_code);
+    ADVANCE(pos, size, 1);
 
     /* Encode EID length */
     *pos = net->eid_len;
+    put_u8(pos, net->eid_len);
     ADVANCE(pos, size, 1);
 
 //    if (net->eid_len >= s->channel->cf->max_eid_len)
@@ -2256,9 +2261,10 @@ bgp_encode_nlri_cla_mtcp(struct bgp_write_state *s, struct bgp_bucket *buck, byt
 
     /* No EID attributes yet */
 
-    //DTNTODO: May have to be fix
-    rem_node(&px->buck_node);
-    bgp_free_prefix(s->channel, px);
+    if (!s->sham)
+      bgp_free_prefix(s->channel, px);
+    else
+      rem_node(&px->buck_node);
   }
 
   return pos - buf;
@@ -2304,7 +2310,7 @@ bgp_decode_nlri_cla_mtcp(struct bgp_parse_state *s, byte *pos, uint len, rta *a)
     net_fill_eid(net, uri_code, pos, eid_len);
     ADVANCE(pos, len, eid_len);
 
-    bgp_rte_update(s, (net_addr *) &net, path_id, a);
+    bgp_rte_update(s, net, path_id, a);
   }
 }
 
