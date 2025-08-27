@@ -232,6 +232,16 @@ static inline u32 ip6_hash(ip6_addr a)
   return hash_value(acc);
 }
 
+static inline u32 eid_hash(byte eid[0], u8 eid_len)
+{
+  u64 acc;
+  for(int i = 0; i < eid_len; i++)
+  {
+    acc += eid[i] * HASH_PARAM;
+  }
+  return hash_value(acc);
+}
+
 static inline int ip4_compare(ip4_addr a, ip4_addr b)
 { return (_I(a) > _I(b)) - (_I(a) < _I(b)); }
 
