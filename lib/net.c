@@ -153,7 +153,7 @@ net_format(const net_addr *N, char *buf, int buflen)
   case NET_ASPA:
     return bsnprintf(buf, buflen, "%u", n->aspa.asn);
   case NET_EID:
-    return bsnprintf(buf, buflen, "eid of size %u", n->eid.eid_len);
+    return bsnprintf(buf, buflen, "EID scheme %u value %s", n->eid.uri_code, n->eid.eid);
   }
 
   bug("unknown network type");
