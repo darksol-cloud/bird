@@ -378,8 +378,8 @@ net_eid_: TEXT ':' TEXT /* net_eid_: expr ':' TEXT --- expr expr is a number. Th
 
   /* Map $1 (scheme) to a u8 */
   u8 scheme;
-  if      (strcmp($1, "ipn") == 0) scheme = 0;
-  else if (strcmp($1, "dtn") == 0) scheme = 1;
+  if      (strcmp($1, "dtn") == 0) scheme = 0;
+  else if (strcmp($1, "ipn") == 0) scheme = 1;
   else                             scheme = 255; /* unknown */
 
   /* $3 is the "payload" string, e.g., "4.2" or "//foo/bar" */
