@@ -15,3 +15,4 @@
 /cscope.*
 *.tar.gz
 /nix/result*
+/nix/*.tar.gz
