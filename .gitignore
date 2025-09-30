@@ -13,6 +13,5 @@
 /sysdep/autoconf.h.in
 /sysdep/autoconf.h.in~
 /cscope.*
-*.tar.gz
-/nix/result*
-/nix/*.tar.gz
+**/result*
+**/*.tar.gz
