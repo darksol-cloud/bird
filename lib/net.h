@@ -29,7 +29,8 @@
 #define NET_ASPA	12
 #define NET_EVPN	13
 #define NET_NEIGHBOR	14
-#define NET_MAX		15
+#define NET_EID		15
+#define NET_MAX		16
 
 #define NB_IP4		(1 << NET_IP4)
 #define NB_IP6		(1 << NET_IP6)
@@ -45,12 +46,14 @@
 #define NB_ASPA		(1 << NET_ASPA)
 #define NB_EVPN		(1 << NET_EVPN)
 #define NB_NEIGHBOR	(1 << NET_NEIGHBOR)
+#define NB_EID		(1 << NET_EID)
 
 #define NB_IP		(NB_IP4 | NB_IP6)
 #define NB_VPN		(NB_VPN4 | NB_VPN6)
 #define NB_ROA		(NB_ROA4 | NB_ROA6)
 #define NB_FLOW		(NB_FLOW4 | NB_FLOW6)
 #define NB_DEST		(NB_IP | NB_IP6_SADR | NB_VPN | NB_ETH | NB_MPLS | NB_EVPN)
+#define NB_DEST		(NB_IP | NB_IP6_SADR | NB_VPN | NB_MPLS | NB_EID) // DTNTODO: Here is a big PB: the NH has no type for itself, the type of the route is checked. But EIDs have IP-type NH.
 #define NB_ANY		0xffffffff
 
 
@@ -242,6 +245,14 @@ typedef union net_addr_evpn {
 #define NET_EVPN_HDR_LENGTH	OFFSETOF(net_addr_evpn, data)
 #define NET_EVPN_MAX_LENGTH	(NET_EVPN_HDR_LENGTH + 256)
 
+typedef struct net_addr_eid {
+  u8 type;
+  u8 eid_len;
+  u16 length;
+  u8 uri_code;
+  byte eid[0];
+  u32 align[0]; /* padding 3 bytes to align with 32 bits */
+} net_addr_eid;
 
 typedef union net_addr_union {
   net_addr n;
@@ -259,6 +270,7 @@ typedef union net_addr_union {
   net_addr_aspa aspa;
   net_addr_evpn evpn;
   net_addr_nbr nbr;
+  net_addr_eid eid;
 } net_addr_union;
 
 
@@ -327,6 +339,8 @@ extern const u16 net_max_text_length[];
 #define NET_ADDR_NBR(addr, ifindex) \
   ((net_addr_nbr) { NET_NEIGHBOR, 0, sizeof(net_addr_nbr), addr, ifindex })
 
+#define NET_ADDR_EID(eid_len,uri_code) \
+  ((net_addr_eid) { NET_EID, eid_len, sizeof(net_addr_eid) + eid_len, uri_code })  // DTNTODO: I think sizeof(uri_code) is included in sizeof(net_addr_eid)? IIUC, length is the total length of the structure including the data
 
 static inline void net_fill_ip4(net_addr *a, ip4_addr prefix, uint pxlen)
 { *(net_addr_ip4 *)a = NET_ADDR_IP4(prefix, pxlen); }
@@ -423,6 +437,14 @@ static inline void net_make_ip6_sadr(net_addr *a)
   n->src_prefix = IP6_NONE;
 }
 
+static inline void net_fill_eid(net_addr *a, u8 uri_code, byte *eid, uint eid_len)
+{
+  net_addr_eid *e = (void *) a;
+  // DTNTODO: Here, IDK if I have to give three empty bytes to the _align member? And also if they are already counted in the struct length?
+  *e = NET_ADDR_EID(eid_len, uri_code);
+  memcpy(e->eid, eid, eid_len);
+}
+
 static inline int net_val_match(u8 type, u32 mask)
 { return !!((1 << type) & mask); }
 
@@ -446,6 +468,9 @@ static inline int net_is_aspa(const net_addr *a)
 
 static inline int net_is_sadr(const net_addr *a)
 { return (a->type == NET_IP6_SADR); }
+
+static inline int net_is_eid(const net_addr *a)
+{ return (a->type == NET_EID); }
 
 static inline ip4_addr net4_prefix(const net_addr *a)
 { return ((net_addr_ip4 *) a)->prefix; }
@@ -574,6 +599,9 @@ static inline int net_equal_evpn(const net_addr_evpn *a, const net_addr_evpn *b)
 
 static inline int net_equal_nbr(const net_addr_nbr *a, const net_addr_nbr *b)
 { return !memcmp(a, b, sizeof(net_addr_nbr)); }
+
+static inline int net_equal_eid(const net_addr_eid *a, const net_addr_eid *b)
+{ return !memcmp(a, b, sizeof(net_addr_eid)); }
 
 
 static inline int net_equal_prefix_roa4(const net_addr_roa4 *a, const net_addr_roa4 *b)
@@ -724,12 +752,18 @@ static inline void net_copy_evpn(net_addr_evpn *dst, const net_addr_evpn *src)
 static inline void net_copy_nbr(net_addr_nbr *dst, const net_addr_nbr *src)
 { memcpy(dst, src, sizeof(net_addr_nbr)); }
 
+static inline void net_copy_eid(net_addr_eid *dst, const net_addr_eid *src)
+{ memcpy(dst, src, sizeof(net_addr_eid)); }
+
 
 static inline u32 px4_hash(ip4_addr prefix, u32 pxlen)
 { return ip4_hash(prefix) ^ (pxlen << 26); }
 
 static inline u32 px6_hash(ip6_addr prefix, u32 pxlen)
 { return ip6_hash(prefix) ^ (pxlen << 26); }
+
+static inline u32 eid_hash2(byte eid[0], u32 eid_len)
+{ return eid_hash(eid, eid_len) ^ (eid_len << 26); }
 
 static inline u32 net_hash_ip4(const net_addr_ip4 *n)
 { return px4_hash(n->prefix, n->pxlen); }
@@ -778,6 +812,9 @@ static inline u32 net_hash_evpn(const net_addr_evpn *n)
 
 static inline u32 net_hash_nbr(const net_addr_nbr *n)
 { return ipa_hash(n->addr) ^ u32_hash(n->ifindex); }
+
+static inline u32 net_hash_eid(const net_addr_eid *n)
+{ return eid_hash2(n->eid, n->eid_len); }
 
 u32 net_hash(const net_addr *a);
 
@@ -842,6 +879,9 @@ static inline int net_validate_nbr(const net_addr_nbr *n)
 
 static inline int net_validate_ip6_sadr(const net_addr_ip6_sadr *n)
 { return net_validate_px6(n->dst_prefix, n->dst_pxlen) && net_validate_px6(n->src_prefix, n->src_pxlen); }
+
+static inline int net_validate_eid(const net_addr_eid *n)
+{ return 1; }  //DTNTODO: Nice check, dude!
 
 int net_validate(const net_addr *N);
 

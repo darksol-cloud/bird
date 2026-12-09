@@ -13,5 +13,6 @@
 /sysdep/autoconf.h.in
 /sysdep/autoconf.h.in~
 /cscope.*
-*.tar.gz
 /gitlab/docker.mk
+**/*.tar.gz
+**/result*

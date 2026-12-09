@@ -55,6 +55,7 @@
 /* Would use AF_ prefix, but that collides with POSIX address family numbers */
 #define AFI_IPV4		1
 #define AFI_IPV6		2
+#define AFI_EID			23042
 
 
 #ifdef DEBUGGING
@@ -228,6 +229,16 @@ static inline u32 ip6_hash(ip6_addr a)
     _I1(a) * HASH_PARAM3 +
     _I2(a) * HASH_PARAM2 +
     _I3(a) * HASH_PARAM1;
+  return hash_value(acc);
+}
+
+static inline u32 eid_hash(byte eid[0], u8 eid_len)
+{
+  u64 acc;
+  for(int i = 0; i < eid_len; i++)
+  {
+    acc += eid[i] * HASH_PARAM;
+  }
   return hash_value(acc);
 }
 

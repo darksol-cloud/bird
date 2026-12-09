@@ -28,6 +28,7 @@ struct eattr;
 #define BGP_AFI_IPV4		1
 #define BGP_AFI_IPV6		2
 #define BGP_AFI_L2VPN		25
+#define BGP_AFI_EID		23042
 
 #define BGP_SAFI_UNICAST	1
 #define BGP_SAFI_MULTICAST	2
@@ -36,6 +37,7 @@ struct eattr;
 #define BGP_SAFI_MPLS_VPN	128
 #define BGP_SAFI_VPN_MULTICAST	129
 #define BGP_SAFI_FLOW		133
+#define BGP_SAFI_EID		1
 
 /* Internal AF codes */
 
@@ -56,6 +58,7 @@ struct eattr;
 #define BGP_AF_FLOW4		BGP_AF( BGP_AFI_IPV4, BGP_SAFI_FLOW )
 #define BGP_AF_FLOW6		BGP_AF( BGP_AFI_IPV6, BGP_SAFI_FLOW )
 #define BGP_AF_EVPN		BGP_AF( BGP_AFI_L2VPN, BGP_SAFI_EVPN )
+#define BGP_AF_EID		BGP_AF( BGP_AFI_EID, BGP_SAFI_EID )
 
 
 struct bgp_write_state;
@@ -377,7 +380,7 @@ struct bgp_listen_request {
 struct bgp_proto {
   struct proto p;
   const struct bgp_config *cf;		/* Shortcut to BGP configuration */
-  const char *hostname;      /* Hostname for this BGP protocol */
+  const char *hostname;			/* Hostname for this BGP protocol */
   ip_addr local_ip, remote_ip;
   u32 local_as, remote_as;
   u32 public_as;			/* Externally visible ASN (local_as or confederation id) */
@@ -590,6 +593,9 @@ static inline int bgp_channel_is_ipv6(struct bgp_channel *c)
 
 static inline int bgp_channel_is_l2vpn(struct bgp_channel *c)
 { return BGP_AFI(c->afi) == BGP_AFI_L2VPN; }
+
+static inline int bgp_channel_is_eid(struct bgp_channel *c)
+{ return BGP_AFI(c->afi) == BGP_AFI_EID; }
 
 static inline int bgp_cc_is_ipv4(struct bgp_channel_config *c)
 { return BGP_AFI(c->afi) == BGP_AFI_IPV4; }

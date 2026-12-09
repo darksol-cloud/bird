@@ -1103,6 +1103,9 @@ bgp_channel_match_next_hop_af(struct bgp_channel *c, ip_addr nh)
   case BGP_AFI_L2VPN:
     return 1;
 
+  case BGP_AFI_EID:
+    return 1;
+
   default:
     return 0;
   }
@@ -1350,7 +1353,7 @@ bgp_update_next_hop_ip(struct bgp_export_state *s, eattr *a, ea_list **to)
 
   /* Just check if there is MPLS stack - not applicable for EVPN */
   if (s->mpls && (s->channel->afi != BGP_AF_EVPN) && !bgp_find_attr(*to, BA_MPLS_LABEL_STACK))
-    REJECT(NO_LABEL_STACK);
+    REJECT(NO_LABEL_STACK); //DTNTODO: is MPLS applicable?
 }
 
 static uint
@@ -2710,6 +2713,97 @@ bgp_decode_nlri_evpn(struct bgp_parse_state *s, byte *pos, uint len, rta *a)
   }
 }
 
+static uint
+bgp_encode_nlri_cla_mtcp(struct bgp_write_state *s, struct bgp_bucket *buck, byte *buf, uint size)
+{
+  byte *pos = buf;
+
+  while (!EMPTY_LIST(buck->prefixes) && (size >= BGP_NLRI_MAX))
+  {
+    struct bgp_prefix *px = HEAD(buck->prefixes);
+    struct net_addr_eid *net = (void *) px->net;
+    uint flen = net->length - sizeof(net_addr_eid);
+
+    /* Encode path ID */
+    if (s->add_path)
+    {
+      put_u32(pos, px->path_id);
+      ADVANCE(pos, size, 4);
+    }
+
+    if (flen > size)
+      break;
+
+    /* Encode URI code */
+    put_u8(pos, net->uri_code);
+    ADVANCE(pos, size, 1);
+
+    /* Encode EID length */
+    *pos = net->eid_len;
+    put_u8(pos, net->eid_len);
+    ADVANCE(pos, size, 1);
+
+//    if (net->eid_len >= s->channel->cf->max_eid_len)
+//      bgp_parse_error(s, 1);
+    // Maybe actually use the length to verify that the encoded value fits. And also fits in the max available length.
+    /* Encode EID value */
+    memcpy(pos, net->eid, net->eid_len);
+    ADVANCE(pos, size, net->eid_len);
+
+    /* No EID attributes yet */
+
+    if (!s->sham)
+      bgp_free_prefix(s->channel, px);
+    else
+      rem_node(&px->buck_node);
+  }
+
+  return pos - buf;
+}
+
+static void
+bgp_decode_nlri_cla_mtcp(struct bgp_parse_state *s, byte *pos, uint len, rta *a)
+{
+  while (len)
+  {
+    u32 path_id = 0;
+
+    /* Decode path ID */
+    if (s->add_path)
+    {
+      if (len < 5)
+	bgp_parse_error(s, 1);
+
+      path_id = get_u32(pos);
+      ADVANCE(pos, len, 4);
+    }
+    // HOW TO HANDLE THIS PATH_ID in my NLRI?? Or is it before?? See RFCs?
+
+    if (len < 2)
+      bgp_parse_error(s, 1);
+
+    /* Decode URI code */
+    uint uri_code = *pos;
+    ADVANCE(pos, len, 1);
+
+    // DTNTODO: Here, IDK if I have to give three empty bytes to the _align member?
+
+    /* Decode EID length */
+    uint eid_len = *pos;
+    ADVANCE(pos, len, 1);
+
+//    if (len < ((l + 7) / 8))
+// or
+//  if (eid_len > len || eid_len >= s->channel->cf->max_eid_len)
+//      bgp_parse_error(s, 1);
+
+    net_addr *net = alloca(sizeof(struct net_addr_eid) + eid_len);
+    net_fill_eid(net, uri_code, pos, eid_len);
+    ADVANCE(pos, len, eid_len);
+
+    bgp_rte_update(s, net, path_id, a);
+  }
+}
 
 static const struct bgp_af_desc bgp_af_table[] = {
   {
@@ -2845,6 +2939,17 @@ static const struct bgp_af_desc bgp_af_table[] = {
     .name = "evpn",
     .encode_nlri = bgp_encode_nlri_evpn,
     .decode_nlri = bgp_decode_nlri_evpn,
+    .encode_next_hop = bgp_encode_next_hop_ip,
+    .decode_next_hop = bgp_decode_next_hop_ip,
+    .update_next_hop = bgp_update_next_hop_ip,
+  },
+  {
+    .afi = BGP_AF_EID,
+    .net = NET_EID,
+    .no_igp = 1,
+    .name = "eid",
+    .encode_nlri = bgp_encode_nlri_cla_mtcp,
+    .decode_nlri = bgp_decode_nlri_cla_mtcp,
     .encode_next_hop = bgp_encode_next_hop_ip,
     .decode_next_hop = bgp_decode_next_hop_ip,
     .update_next_hop = bgp_update_next_hop_ip,

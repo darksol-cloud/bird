@@ -20,6 +20,7 @@ const char * const net_label[] = {
   [NET_ASPA]	= "aspa",
   [NET_EVPN]	= "evpn",
   [NET_NEIGHBOR]= "neighbor",
+  [NET_EID]	= "eid",
 };
 
 const u16 net_addr_length[] = {
@@ -37,6 +38,7 @@ const u16 net_addr_length[] = {
   [NET_ASPA]	= sizeof(net_addr_aspa),
   [NET_EVPN]	= 0,
   [NET_NEIGHBOR]= sizeof(net_addr_nbr),
+  [NET_EID]	= 0,
 };
 
 const u8 net_max_prefix_length[] = {
@@ -71,6 +73,7 @@ const u16 net_max_text_length[] = {
   [NET_ASPA]	= 10,	/* "4294967295" */
   [NET_EVPN]	= 0,
   [NET_NEIGHBOR]= 50,	/* "ffff:ffff:ffff:ffff:ffff:ffff:ffff:ffff%4294967295" */
+  [NET_EID]	= 0,	/* dtn://node/service */
 };
 
 /* There should be no implicit padding in net_addr structures */
@@ -95,6 +98,7 @@ STATIC_ASSERT(sizeof(net_addr_evpn_mac_ip)	== 40);
 STATIC_ASSERT(sizeof(net_addr_evpn_imet)	== 32);
 STATIC_ASSERT(sizeof(net_addr_evpn_es)		== 48);
 STATIC_ASSERT(sizeof(net_addr_evpn)		== 48);
+// DTNTODO: AFAIK, EIDs don't have a maximum size (RFC9171). URI scheme does in RFC update.
 
 /* Ensure that all net_addr structures have the same alignment */
 STATIC_ASSERT(alignof(net_addr_ip4)	== alignof(net_addr));
@@ -119,6 +123,8 @@ STATIC_ASSERT(alignof(net_addr_evpn_mac_ip)	== alignof(net_addr));
 STATIC_ASSERT(alignof(net_addr_evpn_imet)	== alignof(net_addr));
 STATIC_ASSERT(alignof(net_addr_evpn_es)		== alignof(net_addr));
 STATIC_ASSERT(alignof(net_addr_evpn)		== alignof(net_addr));
+
+STATIC_ASSERT(alignof(net_addr_eid)	== alignof(net_addr));
 
 
 int
@@ -191,6 +197,8 @@ net_format(const net_addr *N, char *buf, int buflen)
     return evpn_format(buf, buflen, &n->evpn);;
   case NET_NEIGHBOR:
     return bsnprintf(buf, buflen, "%I%%%u", n->nbr.addr, n->nbr.ifindex);
+  case NET_EID:
+    return bsnprintf(buf, buflen, "EID scheme %u value %s", n->eid.uri_code, n->eid.eid);
   }
 
   bug("unknown network type");
@@ -285,6 +293,7 @@ net_hash(const net_addr *n)
   case NET_ASPA: return NET_HASH(n, aspa);
   case NET_EVPN: return NET_HASH(n, evpn);
   case NET_NEIGHBOR: return NET_HASH(n, nbr);
+  case NET_EID: return NET_HASH(n, eid);
   default: bug("invalid type");
   }
 }
@@ -311,6 +320,7 @@ net_validate(const net_addr *n)
   case NET_ASPA: return NET_VALIDATE(n, aspa);
   case NET_EVPN: return NET_VALIDATE(n, evpn);
   case NET_NEIGHBOR: return NET_VALIDATE(n, nbr);
+  case NET_EID: return NET_VALIDATE(n, eid);
   default: return 0;
   }
 }
@@ -373,6 +383,7 @@ net_classify(const net_addr *N)
   case NET_ASPA:
   case NET_EVPN:	/* ?? */
   case NET_NEIGHBOR:
+  case NET_EID: // DTNTODO: I think this may be only in local network/AS rather than universe. Like SCOPE_SITE?
     return IADDR_HOST | SCOPE_UNIVERSE;
   }
 

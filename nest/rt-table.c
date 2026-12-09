@@ -1242,7 +1242,7 @@ rte_validate(rte *e)
     return 0;
   }
 
-  if (net_type_match(n->n.addr, NB_DEST) == !e->attrs->dest)
+  if ((net_type_match(n->n.addr, NB_DEST) == !e->attrs->dest) && !(n->n.addr->type == NET_EID && e->attrs->dest == NET_IP4)) // DTNTODO: EID can have IPv4 next hop
   {
     /* Exception for flowspec that failed validation */
     if (net_is_flow(n->n.addr) && (e->attrs->dest == RTD_UNREACHABLE))

@@ -283,6 +283,7 @@ fib_find(struct fib *f, const net_addr *a)
   case NET_ASPA: return FIB_FIND(f, a, aspa);
   case NET_EVPN: return FIB_FIND(f, a, evpn);
   case NET_NEIGHBOR: return FIB_FIND(f, a, nbr);
+  case NET_EID: return FIB_FIND(f, a, eid);
   default: bug("invalid type");
   }
 }
@@ -308,6 +309,7 @@ fib_insert(struct fib *f, const net_addr *a, struct fib_node *e)
   case NET_ASPA: FIB_INSERT(f, a, e, aspa); return;
   case NET_EVPN: FIB_INSERT(f, a, e, evpn); return;
   case NET_NEIGHBOR: FIB_INSERT(f, a, e, nbr); return;
+  case NET_EID: FIB_INSERT(f, a, e, eid); return;
   default: bug("invalid type");
   }
 }
