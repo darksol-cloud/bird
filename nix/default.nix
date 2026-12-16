@@ -1,4 +1,6 @@
-{ pkgs ? import <nixpkgs> {} }:
+{
+  pkgs ? import <nixpkgs> { },
+}:
 
 let
   # Build modified BIRD
@@ -78,15 +80,25 @@ let
       paths = [
         bird
         defaultConfig
-        (pkgs.runCommand "bird-run-dir" {} ''
+        (pkgs.runCommand "bird-run-dir" { } ''
           mkdir -p $out/run/bird
           touch $out/run/bird/.keep
-        '') #.keep is so that Nix doesn't remove the directory
+        '') # .keep is so that Nix doesn't remove the directory
       ];
-      pathsToLink = [ "/bin" "/etc" "/var" "/run" ];
+      pathsToLink = [
+        "/bin"
+        "/etc"
+        "/var"
+        "/run"
+      ];
     };
     config = {
-      Cmd = [ "bird" "-c" "/etc/bird/bird.conf" "-d" ];
+      Cmd = [
+        "bird"
+        "-c"
+        "/etc/bird/bird.conf"
+        "-d"
+      ];
     };
   };
 
@@ -94,4 +106,3 @@ in
 {
   inherit bird image;
 }
-
